@@ -1,0 +1,1 @@
+self.ATLAS_SW = {"base":"/atlas/","dataBase":"https://q-allatif.github.io/word-atlas-site/atlas/","mediaBase":"https://q-allatif.github.io/word-atlas-site/atlas/","sfxBase":"https://q-allatif.github.io/word-atlas-site/atlas/../sfx/"};
