@@ -131,10 +131,20 @@ async function fetchFull(url) {
   }
 }
 
-async function networkFirst(event, name, fallback) {
+/**
+ * Word data. With no answer at all it is dropped just before the page gives up on it (20 s, src/atlas/data.ts):
+ * left open here, it would hold up the next try for the same file.
+ */
+function fetchData(req) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 19000);
+  return fetch(req, { signal: ctl.signal }).finally(() => clearTimeout(timer));
+}
+
+async function networkFirst(event, name, fallback, get = fetch) {
   const req = event.request;
   try {
-    const res = await fetch(req);
+    const res = await get(req);
     if (cacheable(res)) {
       const copy = res.clone(); // clone before the page reads the body
       event.waitUntil(store(name, req.url, copy));
@@ -147,11 +157,11 @@ async function networkFirst(event, name, fallback) {
   }
 }
 
-async function cacheFirst(event, name) {
+async function cacheFirst(event, name, get = fetch) {
   const req = event.request;
   const hit = await caches.match(req.url);
   if (hit) return hit;
-  const res = await fetch(req);
+  const res = await get(req);
   if (cacheable(res)) {
     const copy = res.clone();
     event.waitUntil(store(name, req.url, copy));
@@ -214,10 +224,10 @@ self.addEventListener("fetch", (event) => {
   if (range) return; // ranges on anything else go straight to the network
 
   if (kind === "shell") return event.respondWith(networkFirst(event, SHELL, BASE));
-  if (kind === "index") return event.respondWith(networkFirst(event, SHELL));
+  if (kind === "index") return event.respondWith(networkFirst(event, SHELL, undefined, fetchData));
   if (kind === "chunk") {
     const name = dataCacheFor(req.url);
-    return event.respondWith(name === DATA ? networkFirst(event, DATA) : cacheFirst(event, name));
+    return event.respondWith(name === DATA ? networkFirst(event, DATA, undefined, fetchData) : cacheFirst(event, name, fetchData));
   }
   if (kind === "media") return event.respondWith(media(event));
   return event.respondWith(cacheFirst(event, SHELL));
