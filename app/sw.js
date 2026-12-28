@@ -1,6 +1,7 @@
 /*
  * Word Atlas offline cache.
  * - App shell (navigation, index.json): network-first, offline falls back to the cached BASE_URL page.
+ *   The install stores that page with its own script and style, so one online visit is enough.
  * - Data chunks with ?rev=: cache-first in a cache named by rev; older rev caches are dropped.
  *   Chunks without rev (legacy index): network-first.
  * - Media (img/thumb/audio, sfx): cache-first, capped at 1,500 entries. Works for a cross-origin
@@ -182,11 +183,28 @@ async function media(event) {
   return fetch(req); // no CORS on the media origin: plain pass-through, not cached
 }
 
+/** The built script and style files a page names: only this app's own. */
+function shellAssets(html) {
+  return [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)]
+    .map((m) => new URL(m[1], BASE).href)
+    .filter((u) => classify(u, "cors") === "asset");
+}
+
+/** The page arrived before this worker did, so its script and style never passed through it: store them with the page. */
+async function precache() {
+  const cache = await caches.open(SHELL);
+  await cache.add(BASE);
+  const html = await (await cache.match(BASE)).text();
+  await Promise.all(
+    shellAssets(html).map(async (u) => {
+      if (!(await cache.match(u))) await cache.add(u).catch(() => null);
+    }),
+  );
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(SHELL)
-      .then((c) => c.add(BASE))
+    precache()
       .catch(() => null)
       .then(() => self.skipWaiting()),
   );

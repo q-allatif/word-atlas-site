@@ -33,12 +33,41 @@
         } catch (e) {}
         if (t !== "system") document.documentElement.setAttribute("data-theme", t);
       })();
+      // Until the app starts, #root holds the name (below). No script, or no start after 20 s: show the message and button too.
+      (function () {
+        function fail() {
+          document.documentElement.classList.add("no-start");
+        }
+        window.addEventListener("error", function (e) { if (e.target && e.target.tagName === "SCRIPT") fail(); }, true);
+        setTimeout(fail, 20000);
+      })();
     </script>
-    <script type="module" crossorigin src="/atlas/assets/index-BsuTZIkI.js"></script>
-    <link rel="stylesheet" crossorigin href="/atlas/assets/index-BrGneA0q.css">
+    <style>
+      .start { position: fixed; inset: 0; overflow: auto; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; font: 400 16px/1.6 system-ui, sans-serif; background: #f6f1e7; color: #1a2035; }
+      .start p { margin: 0; }
+      .start b { font: 700 28px/1.2 Georgia, serif; }
+      .start-fail { display: none; }
+      .no-start .start-fail { display: grid; justify-items: center; gap: 12px; }
+      .start button { margin-top: 12px; padding: 12px 24px; border: 0; border-radius: 999px; font: inherit; font-weight: 600; background: #c4573a; color: #fff; }
+      [data-theme="dark"] .start { background: #0d1120; color: #f2ebdd; }
+      @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .start { background: #0d1120; color: #f2ebdd; } }
+    </style>
+    <script type="module" crossorigin src="/atlas/assets/index-CtsENryF.js"></script>
       <meta name="robots" content="noindex" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- React clears this when it starts. -->
+      <div class="start">
+        <b lang="en" dir="ltr">Word Atlas</b>
+        <div class="start-fail" role="alert">
+          <p lang="en" dir="ltr">Could not connect. Check your internet and try again.</p>
+          <p lang="ar" dir="rtl">تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.</p>
+          <button type="button" onclick="location.reload()"><span lang="en">Try again</span> · <span lang="ar">حاول مرة أخرى</span></button>
+        </div>
+      </div>
+    </div>
+  
+    <link rel="stylesheet" crossorigin href="/atlas/assets/index-D-l8VNb9.css">
   </body>
 </html>
