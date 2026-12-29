@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Phone speed test</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+  <h1>Phone speed test</h1>
+  <p class="lead">This checks how fast this phone can score spoken English by itself, with no server.</p>
+  <ul class="notes">
+    <li>Use Wi-Fi: the first test downloads 58 MB.</li>
+    <li>Keep this page open and on screen until the result shows.</li>
+  </ul>
+
+  <p id="notice" class="notice" hidden></p>
+
+  <button id="start" class="big" type="button" disabled>Getting ready…</button>
+
+  <ol id="steps" class="steps">
+    <li data-step="download"><span class="mark"></span><div class="body"><b>Download the engine</b><div class="detail"></div>
+      <div class="bar" hidden><div class="fill"></div></div></div></li>
+    <li data-step="load"><span class="mark"></span><div class="body"><b>Load the engine</b><div class="detail"></div></div></li>
+    <li data-step="speed"><span class="mark"></span><div class="body"><b>Speed test</b><div class="detail"></div></div></li>
+    <li data-step="check"><span class="mark"></span><div class="body"><b>Check the scores</b><div class="detail"></div></div></li>
+  </ol>
+
+  <section id="card" class="card" hidden>
+    <h2 id="cardTitle">Result</h2>
+    <p id="headline" class="headline"></p>
+    <dl id="rows"></dl>
+    <button id="copy" class="mid" type="button">Copy result</button>
+    <textarea id="line" class="line" readonly rows="5" hidden></textarea>
+    <p id="copied" class="small" hidden></p>
+  </section>
+
+  <section class="block">
+    <h2>Try my voice</h2>
+    <p class="small">Optional. Your voice stays on this phone: nothing is uploaded.</p>
+    <button id="voiceBtn" class="big second" type="button">Try my voice</button>
+    <div id="voiceOut" class="voice" aria-live="polite"></div>
+  </section>
+
+  <section class="block">
+    <h2>Stored on this phone</h2>
+    <p id="stored" class="small">Checking…</p>
+    <button id="remove" class="mid plain" type="button" hidden>Remove the stored engine</button>
+  </section>
+
+  <p class="foot"><a href="./NOTICES.txt">Licences</a> · <span id="version"></span></p>
+</main>
+
+<script nomodule>
+  document.getElementById('start').textContent = 'This browser is too old for this test';
+</script>
+<script>
+  // Never a silent spinner: if the page's script has not started after 15 s, say so.
+  setTimeout(function () {
+    if (window.speakTestStarted) return;
+    var n = document.getElementById('notice');
+    n.textContent = 'The page did not load fully. Check the internet connection, then reload the page.';
+    n.hidden = false;
+  }, 15000);
+</script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

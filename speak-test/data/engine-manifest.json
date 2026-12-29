@@ -1,0 +1,51 @@
+{
+ "engine": "Pronunciada",
+ "version": "2.0.0",
+ "partBytes": 4194304,
+ "totalBytes": 58269356,
+ "files": [
+  {
+   "id": "wasm",
+   "name": "pronunciada-module.wasm",
+   "path": "engine/pronunciada-module.wasm",
+   "bytes": 13243473,
+   "sha256": "c514ac6199c7102b5862643671780e68ec1a600c9bccc717b9c4597deb52abf6",
+   "parts": [
+    "529bcd95542ba76e61234b57ad4ec01c8c4f63d79a1d8f4c19db56010425f92e",
+    "5129fe102f1d02782a79562d32fd43148f41e6da8772876b33168992e0e3a211",
+    "1f0bdecf3d3c9185805a8c50b1bee9ed0935eb6ef46bfd096f7c424a2c02016a",
+    "6c2235b5ec9f77d26e2b3f8ba557be098e9003806cc6a4b2cbb26f36e33223ce"
+   ]
+  },
+  {
+   "id": "model",
+   "name": "pronunciada.onnx",
+   "path": "engine/pronunciada.onnx",
+   "bytes": 30807363,
+   "sha256": "786e5d482617a56f4d3f24496ae7ae7f65d08ed65377eeccba98ad23a9a2891a",
+   "parts": [
+    "35a4c612d8f6f916acc703e3e9d52a4774d3a7463898664b555b251d71a64c41",
+    "4d8e89139cd2d682f1a9349dc5ed0ad3f1afbaf78efc78edda4cc8c34b8a09a6",
+    "651f15870d57b5b6f86e39b4ea6e6bb8d0476dc88abc0fe60cbc6996a771952c",
+    "bed5dcc85c01d4dc4583b4e9bbd9abdc79dbde1ae38823dad48c4e511f447114",
+    "9707ed073f7fc98537521c759aac639a69d0207c871b1688138f75101476438f",
+    "31c9e63d604bd29d301528e6156d68215bd5b9802fa0c061bdff29276025be0c",
+    "d6dc31056efc6d1922c4c6fb203d26a511b29973b70f8609078ca94427f36673",
+    "3c750b36cb181ed45691c023e68499e6232624c6e93510a5ea840c94c0d7d6c8"
+   ]
+  },
+  {
+   "id": "lang",
+   "name": "pronunciada-en.bin",
+   "path": "engine/pronunciada-en.bin",
+   "bytes": 14218520,
+   "sha256": "3b698739c2a3b10de1202d377418ab8eb8ad683dd0234567ac85e52bdfb53306",
+   "parts": [
+    "986b1734ddbc2c42e64faf2151ae294f4bd04d7fe637e8c3f33920c463b0db8a",
+    "7d7de918d6c3b3c0a519ab08020a384ef47d6f0c06f2b1a4659dac723e299270",
+    "688456b9cbb7fed4a395922d03fc622689e675afaca2c76513b3cf43c2c5a130",
+    "e20088d5bc7d0b7a406f651bbed1311cc0dd36983851c3dcc18fdb3de9c1a38c"
+   ]
+  }
+ ]
+}
