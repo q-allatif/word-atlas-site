@@ -54,11 +54,13 @@
       .start-slow, .start-fail { display: none; }
       .slow-start .start-slow { display: block; }
       .no-start .start-fail { display: grid; z-index: 2147483647; }
+      .no-start #root { display: none; } /* without its style file the app is wider than the phone, and the message would shrink with it */
       .start-fail button { margin-top: 12px; padding: 12px 24px; border: 0; border-radius: 999px; font: inherit; font-weight: 600; background: #c4573a; color: #fff; }
       [data-theme="dark"] .start, [data-theme="dark"] .start-fail { background: #0d1120; color: #f2ebdd; }
       @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .start, :root:not([data-theme="light"]) .start-fail { background: #0d1120; color: #f2ebdd; } }
     </style>
-    <script type="module" crossorigin src="/atlas/assets/index-DTawrz2n.js"></script>
+    <script type="module" crossorigin src="/atlas/assets/index-NTCgTtvH.js"></script>
+    <link rel="modulepreload" crossorigin href="/atlas/assets/vendor-CuLCbnDX.js">
       <meta name="robots" content="noindex" />
   </head>
   <body>
@@ -80,6 +82,6 @@
       <button type="button" onclick="location.reload()"><span lang="en">Try again</span> · <span lang="ar">حاول مرة أخرى</span></button>
     </div>
   
-    <link rel="stylesheet" crossorigin href="/atlas/assets/index-CxBBIaGy.css">
+    <link rel="stylesheet" crossorigin href="/atlas/assets/index-BiKOn1dJ.css">
   </body>
 </html>

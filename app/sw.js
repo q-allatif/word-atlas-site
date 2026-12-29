@@ -1,13 +1,16 @@
 /*
  * Word Atlas offline cache.
  * - App shell (navigation, index.json): network-first, offline falls back to the cached BASE_URL page.
- *   The install stores that page with its own script and style, so one online visit is enough.
+ *   The install stores that page and every script and style file of the build (named in sw-config.js), so one online
+ *   visit is enough. A file the line dropped then is stored on a later visit.
  * - Data chunks with ?rev=: cache-first in a cache named by rev; older rev caches are dropped.
  *   Chunks without rev (legacy index): network-first.
- * - Media (img/thumb/audio, sfx): cache-first, capped at 1,500 entries. Works for a cross-origin
+ * - Media (img/thumb/audio, sfx): cache-first, capped at about 1,500 entries. Works for a cross-origin
  *   MEDIA_BASE when that origin sends CORS headers. Range requests are answered from the cache
  *   when the file is cached, otherwise passed straight to the network while the full file is
  *   fetched into the cache in the background.
+ * - Offline packs: a level's files, stored by the page in caches of their own ("word-atlas-pack-A1", src/lib/packs.ts).
+ *   This worker only reads them, and leaves the page's "no-store" requests for them alone.
  * Bases come from sw-config.js, written by the build (vite.config.ts).
  */
 const VERSION = "atlas-v2";
@@ -15,6 +18,9 @@ const SHELL = `${VERSION}-shell`;
 const MEDIA = `${VERSION}-media`;
 const DATA = `${VERSION}-data`;
 const MEDIA_MAX = 1500;
+/** Counting the stored files is slow on an old phone: once in so many, from a random start because the browser stops an idle worker. */
+const TRIM_EVERY = 25;
+let mediaStored = Math.floor(Math.random() * TRIM_EVERY);
 
 try {
   importScripts("sw-config.js");
@@ -110,13 +116,24 @@ const cacheable = (res) => res && res.status === 200 && (res.type === "basic" ||
 async function trim(name, max) {
   const cache = await caches.open(name);
   const keys = await cache.keys();
-  for (let i = 0; i < keys.length - max; i++) await cache.delete(keys[i]);
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - max)).map((k) => cache.delete(k)));
+}
+
+/** The device is full: the oldest quarter of the media goes, so that the next file has room. */
+async function shed() {
+  const keys = await (await caches.open(MEDIA)).keys();
+  await trim(MEDIA, Math.floor(keys.length * 0.75));
 }
 
 async function store(name, key, copy) {
   const cache = await caches.open(name);
-  await cache.put(key, copy);
-  if (name === MEDIA) await trim(MEDIA, MEDIA_MAX);
+  try {
+    await cache.put(key, copy);
+  } catch (err) {
+    if (err && err.name === "QuotaExceededError") await shed();
+    return;
+  }
+  if (name === MEDIA && ++mediaStored % TRIM_EVERY === 0) await trim(MEDIA, MEDIA_MAX);
   if (name.startsWith(`${DATA}-`)) {
     const keys = await caches.keys();
     await Promise.all(keys.filter((k) => k.startsWith(`${DATA}-`) && k !== name).map((k) => caches.delete(k)));
@@ -162,7 +179,15 @@ async function cacheFirst(event, name, get = fetch) {
   const req = event.request;
   const hit = await caches.match(req.url);
   if (hit) return hit;
-  const res = await get(req);
+  let res;
+  try {
+    res = await get(req);
+  } catch (err) {
+    // Offline after the word list has changed: the entries of an offline pack are still there under the earlier revision.
+    const earlier = name !== SHELL && (await caches.match(req.url, { ignoreSearch: true }));
+    if (earlier) return earlier;
+    throw err;
+  }
   if (cacheable(res)) {
     const copy = res.clone();
     event.waitUntil(store(name, req.url, copy));
@@ -170,9 +195,15 @@ async function cacheFirst(event, name, get = fetch) {
   return res;
 }
 
+/** An offline pack holds the pictures in one size: offline, the full one stands in for the small one. */
+async function fullPicture(url) {
+  const small = `${MEDIA_BASE}thumb/`;
+  return url.startsWith(small) ? caches.match(`${MEDIA_BASE}img/${url.slice(small.length)}`) : undefined;
+}
+
 async function media(event) {
   const req = event.request;
-  const hit = await caches.match(req.url, { cacheName: MEDIA });
+  const hit = await caches.match(req.url);
   if (hit) return hit;
   const res = await fetchFull(req.url);
   if (cacheable(res)) {
@@ -180,6 +211,8 @@ async function media(event) {
     event.waitUntil(store(MEDIA, req.url, copy));
     return res;
   }
+  const full = !res && (await fullPicture(req.url));
+  if (full) return full;
   return fetch(req); // no CORS on the media origin: plain pass-through, not cached
 }
 
@@ -190,16 +223,25 @@ function shellAssets(html) {
     .filter((u) => classify(u, "cors") === "asset");
 }
 
+/** Stores the files that are not stored yet; one the line drops is left out. */
+async function addMissing(urls) {
+  const cache = await caches.open(SHELL);
+  await Promise.all(
+    urls.map(async (u) => {
+      if (!(await cache.match(u))) await cache.add(u).catch(() => null);
+    }),
+  );
+}
+
+/** Every script and style file of this worker's build: the pages of the app are in files of their own. */
+const FILES = (CFG.files || []).map((f) => abs(f)).filter((u) => classify(u, "cors") === "asset");
+
 /** The page arrived before this worker did, so its script and style never passed through it: store them with the page. */
 async function precache() {
   const cache = await caches.open(SHELL);
   await cache.add(BASE);
   const html = await (await cache.match(BASE)).text();
-  await Promise.all(
-    shellAssets(html).map(async (u) => {
-      if (!(await cache.match(u))) await cache.add(u).catch(() => null);
-    }),
-  );
+  await addMissing([...new Set([...shellAssets(html), ...FILES, ...(CFG.words ? [CFG.words] : [])])]);
 }
 
 self.addEventListener("install", (event) => {
@@ -221,14 +263,14 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET") return;
+  if (req.method !== "GET" || req.cache === "no-store") return; // no-store: a file on its way into an offline pack
   const kind = classify(req.url, req.mode);
   if (!kind) return;
   const range = req.headers.get("range");
 
   if (kind === "media" && range) {
     event.respondWith(
-      caches.match(req.url, { cacheName: MEDIA }).then((hit) => {
+      caches.match(req.url).then((hit) => {
         if (hit) return rangeFrom(hit, range);
         // Uncached: hand the Range request to the network untouched, and warm the cache with the full file.
         event.waitUntil(
@@ -241,7 +283,11 @@ self.addEventListener("fetch", (event) => {
   }
   if (range) return; // ranges on anything else go straight to the network
 
-  if (kind === "shell") return event.respondWith(networkFirst(event, SHELL, BASE));
+  if (kind === "shell") {
+    const page = networkFirst(event, SHELL, BASE);
+    event.waitUntil(page.then(() => addMissing(FILES), () => null));
+    return event.respondWith(page);
+  }
   if (kind === "index") return event.respondWith(networkFirst(event, SHELL, undefined, fetchData));
   if (kind === "chunk") {
     const name = dataCacheFor(req.url);
